@@ -1,0 +1,20 @@
+{
+  "Structural": {
+    "Corrosion/ Rust": "Corrosion",
+    "Connection Issue": "Missing Bolt"
+  },
+  "Piping & Process": {
+    "Corrosion": "Rusting",
+    "Damaged insulation/cladding": "Damaged Insulation"
+  },
+  "Electrical": {
+    "Rust or damaged enclosures/fixtures": "Corroded Panels"
+  },
+  "Fire & Safety": {
+    "Faded or missing safety signage": "Missing Safety Signage",
+    "Obstructions": "Blocked Escape Routes"
+  },
+  "Mechanical": {
+    "Corrosion/ Rust": "Corrosion on Housing"
+  }
+}

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defect CSV reformatter</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+    color: #1a1a1a;
+    background: #fafaf8;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  p.sub { color: #666; font-size: 14px; margin: 0 0 28px; }
+  label { font-size: 13px; color: #555; display: block; margin-bottom: 4px; font-weight: 500; }
+  input[type="text"], input[type="number"] {
+    width: 100%; padding: 8px 10px; border: 1px solid #d5d3cb; border-radius: 6px;
+    font-size: 14px; background: #fff;
+  }
+  input:focus { outline: none; border-color: #8a8578; }
+  .row { display: flex; gap: 12px; margin-bottom: 24px; }
+  .row > div { flex: 1; }
+  .section { margin-bottom: 24px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  button {
+    border: 1px solid #d5d3cb; background: #fff; border-radius: 6px; padding: 8px 14px;
+    font-size: 13px; cursor: pointer; color: #1a1a1a;
+  }
+  button:hover { background: #f2f1eb; }
+  button:active { transform: scale(0.98); }
+  button.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  button.primary:hover { background: #333; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .rule-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .rule-row input { flex: 1; font-size: 13px; }
+  .rule-row button { padding: 6px 10px; }
+  .drop-zone {
+    border: 1.5px dashed #c8c6bc; border-radius: 8px; padding: 24px; text-align: center;
+    cursor: pointer; background: #fff;
+  }
+  .drop-zone:hover { background: #f2f1eb; }
+  .drop-zone.drag { background: #eef0e6; border-color: #8a8578; }
+  .drop-label { font-size: 14px; color: #555; margin: 8px 0 0; }
+  .drop-hint { font-size: 12px; color: #999; margin: 2px 0 0; }
+  #statusArea { font-size: 13px; margin: 16px 0; display: none; padding: 10px 12px; border-radius: 6px; }
+  #statusArea.ok { color: #2f6d3a; background: #eaf3de; display: block; }
+  #statusArea.err { color: #b3261e; background: #fcebeb; display: block; }
+  #statusArea.busy { color: #555; background: #f2f1eb; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eceae2; white-space: nowrap; }
+  th { color: #666; font-weight: 500; background: #f6f5f0; }
+  #tableWrap { overflow-x: auto; border: 1px solid #eceae2; border-radius: 8px; margin-top: 8px; }
+  #resultArea { display: none; margin-top: 20px; }
+  .warning-box { font-size: 12px; background: #faeeda; border-radius: 6px; padding: 10px 12px; margin-top: 10px; max-height: 160px; overflow-y: auto; }
+  .warning-box p { margin: 0 0 4px; font-weight: 500; color: #854f0b; }
+  .warning-box ul { margin: 0; padding-left: 18px; color: #63380b; }
+  .hint { font-size: 12px; color: #888; margin-top: 6px; }
+  fieldset { border: none; padding: 0; margin: 0 0 24px; }
+</style>
+</head>
+<body>
+
+<h1>Defect CSV reformatter</h1>
+<p class="sub">Converts raw annotation export CSVs into the standardized inspection schema, and optionally renames the matching screenshots.</p>
+
+<form id="mainForm">
+  <div class="row">
+    <div>
+      <label for="sectionCode">Section code</label>
+      <input type="text" id="sectionCode" placeholder="e.g. HBA" required />
+    </div>
+    <div>
+      <label for="startNumber">Starting number</label>
+      <input type="number" id="startNumber" value="1" min="1" />
+    </div>
+  </div>
+
+  <fieldset class="section">
+    <div class="section-head">
+      <label style="margin: 0;">Category rename rules</label>
+      <div style="display:flex; gap:6px;">
+        <button type="button" id="saveRulesBtn">Save rules</button>
+        <button type="button" id="addRuleBtn">+ Add rule</button>
+      </div>
+    </div>
+    <div id="ruleList"></div>
+    <p class="hint">These are saved to category_rules.json so future runs remember them.</p>
+  </fieldset>
+
+  <div class="section">
+    <label>Source CSV (required)</label>
+    <div class="drop-zone" id="csvDropZone">
+      <div style="font-size: 18px;">&#8593;</div>
+      <p class="drop-label" id="csvDropLabel">Choose the unformatted CSV or drop it here</p>
+    </div>
+    <input type="file" id="csvFileInput" accept=".csv" style="display: none;" />
+  </div>
+
+  <div class="section">
+    <label>Screenshots zip (optional)</label>
+    <div class="drop-zone" id="zipDropZone">
+      <div style="font-size: 18px;">&#8593;</div>
+      <p class="drop-label" id="zipDropLabel">Choose a zip of screenshots or drop it here</p>
+      <p class="drop-hint">Matched to CSV rows by original filename, not by order.</p>
+    </div>
+    <input type="file" id="zipFileInput" accept=".zip" style="display: none;" />
+  </div>
+
+  <button type="submit" class="primary" id="processBtn">Process</button>
+</form>
+
+<div id="statusArea"></div>
+
+<div id="resultArea">
+  <label>Preview (first 5 rows)</label>
+  <div id="tableWrap"><table id="previewTable"></table></div>
+  <div id="warningsWrap"></div>
+  <div style="margin-top: 16px;">
+    <button class="primary" id="downloadBtn">Download result zip</button>
+    <p class="hint">Contains reformatted.csv, plus an images/ folder with renamed screenshots if you uploaded a zip.</p>
+  </div>
+</div>
+
+<script>
+var rules = {{ rules | tojson }};
+var currentToken = null;
+
+function renderRules() {
+  var list = document.getElementById('ruleList');
+  list.innerHTML = '';
+  Object.keys(rules).forEach(function(from) {
+    var row = document.createElement('div');
+    row.className = 'rule-row';
+    row.innerHTML =
+      '<input type="text" class="rule-from" value="' + from.replace(/"/g,'&quot;') + '" placeholder="Source primary description" />' +
+      '<span style="color:#999;">&#8594;</span>' +
+      '<input type="text" class="rule-to" value="' + rules[from].replace(/"/g,'&quot;') + '" placeholder="Defect category" />' +
+      '<button type="button" class="remove-rule" aria-label="Remove rule">&times;</button>';
+    list.appendChild(row);
+  });
+  list.querySelectorAll('.remove-rule').forEach(function(btn, i) {
+    btn.addEventListener('click', function() {
+      var keys = Object.keys(rules);
+      delete rules[keys[i]];
+      renderRules();
+    });
+  });
+}
+
+function syncRulesFromInputs() {
+  var rows = document.querySelectorAll('#ruleList .rule-row');
+  var newRules = {};
+  rows.forEach(function(row) {
+    var from = row.querySelector('.rule-from').value.trim();
+    var to = row.querySelector('.rule-to').value.trim();
+    if (from) newRules[from] = to;
+  });
+  rules = newRules;
+}
+
+document.getElementById('addRuleBtn').addEventListener('click', function() {
+  syncRulesFromInputs();
+  rules[''] = '';
+  renderRules();
+});
+
+document.getElementById('saveRulesBtn').addEventListener('click', function() {
+  syncRulesFromInputs();
+  var fd = new FormData();
+  fd.append('rules_json', JSON.stringify(rules));
+  fetch('/api/save-rules', { method: 'POST', body: fd })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      setStatus(data.ok ? 'Category rules saved.' : (data.error || 'Could not save rules.'), data.ok ? 'ok' : 'err');
+    });
+});
+
+renderRules();
+
+var csvFile = null;
+var zipFile = null;
+
+function setupDropZone(zoneId, labelId, inputId, onFile) {
+  var zone = document.getElementById(zoneId);
+  var input = document.getElementById(inputId);
+  zone.addEventListener('click', function() { input.click(); });
+  zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('drag'); });
+  zone.addEventListener('dragleave', function() { zone.classList.remove('drag'); });
+  zone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    zone.classList.remove('drag');
+    if (e.dataTransfer.files.length) {
+      onFile(e.dataTransfer.files[0]);
+      document.getElementById(labelId).textContent = e.dataTransfer.files[0].name;
+    }
+  });
+  input.addEventListener('change', function(e) {
+    if (e.target.files.length) {
+      onFile(e.target.files[0]);
+      document.getElementById(labelId).textContent = e.target.files[0].name;
+    }
+  });
+}
+
+setupDropZone('csvDropZone', 'csvDropLabel', 'csvFileInput', function(f) { csvFile = f; });
+setupDropZone('zipDropZone', 'zipDropLabel', 'zipFileInput', function(f) { zipFile = f; });
+
+function setStatus(msg, kind) {
+  var el = document.getElementById('statusArea');
+  el.className = kind;
+  el.textContent = msg;
+}
+
+document.getElementById('mainForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  if (!csvFile) {
+    setStatus('Choose a source CSV first.', 'err');
+    return;
+  }
+
+  syncRulesFromInputs();
+  setStatus('Processing...', 'busy');
+  document.getElementById('processBtn').disabled = true;
+  document.getElementById('resultArea').style.display = 'none';
+
+  var fd = new FormData();
+  fd.append('csv_file', csvFile);
+  if (zipFile) fd.append('zip_file', zipFile);
+  fd.append('section_code', document.getElementById('sectionCode').value.trim());
+  fd.append('start_number', document.getElementById('startNumber').value.trim());
+  fd.append('rules_json', JSON.stringify(rules));
+
+  fetch('/api/process', { method: 'POST', body: fd })
+    .then(function(r) { return r.json().then(function(data) { return { ok: r.ok, data: data }; }); })
+    .then(function(result) {
+      document.getElementById('processBtn').disabled = false;
+      if (!result.ok) {
+        setStatus(result.data.error || 'Something went wrong.', 'err');
+        return;
+      }
+      var data = result.data;
+      currentToken = data.token;
+
+      var msg = data.row_count + ' rows converted.';
+      if (data.had_zip) {
+        msg += ' ' + data.images_matched + ' images renamed';
+        if (data.images_fuzzy_matched && data.images_fuzzy_matched.length) {
+          msg += ' (' + data.images_fuzzy_matched.length + ' by annotation ID match)';
+        }
+        msg += '.';
+      }
+      setStatus(msg, 'ok');
+
+      renderPreview(data.header, data.preview);
+      renderWarnings(data.images_missing, data.images_unused, data.images_fuzzy_matched);
+      renderTypeWarnings(data.type_warnings);
+      document.getElementById('resultArea').style.display = 'block';
+    })
+    .catch(function(err) {
+      document.getElementById('processBtn').disabled = false;
+      setStatus('Request failed: ' + err.message, 'err');
+    });
+});
+
+function renderPreview(header, rows) {
+  var table = document.getElementById('previewTable');
+  var thead = '<thead><tr>' + header.map(function(h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead>';
+  var body = rows.map(function(row) {
+    return '<tr>' + header.map(function(h) {
+      var val = row[h] || '';
+      return '<td>' + String(val).replace(/</g,'&lt;') + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  table.innerHTML = thead + '<tbody>' + body + '</tbody>';
+}
+
+function renderWarnings(missing, unused, fuzzyMatched) {
+  var wrap = document.getElementById('warningsWrap');
+  wrap.innerHTML = '';
+  if (fuzzyMatched && fuzzyMatched.length) {
+    var fbox = document.createElement('div');
+    fbox.className = 'warning-box';
+    fbox.style.background = '#e6f1fb';
+    fbox.innerHTML = '<p style="color:#0c447c;">' + fuzzyMatched.length + ' screenshot(s) matched by annotation ID, not exact filename (trailing timestamp differed)</p><ul style="color:#042c53;">' +
+      fuzzyMatched.slice(0, 20).map(function(f) { return '<li>' + f.original + ' &#8594; ' + f.matched_to + '</li>'; }).join('') + '</ul>';
+    wrap.appendChild(fbox);
+  }
+  if (missing && missing.length) {
+    var box = document.createElement('div');
+    box.className = 'warning-box';
+    box.innerHTML = '<p>' + missing.length + ' screenshot(s) referenced in the CSV were not found in the zip</p><ul>' +
+      missing.slice(0, 20).map(function(n) { return '<li>' + n + '</li>'; }).join('') + '</ul>';
+    wrap.appendChild(box);
+  }
+  if (unused && unused.length) {
+    var box2 = document.createElement('div');
+    box2.className = 'warning-box';
+    box2.innerHTML = '<p>' + unused.length + ' file(s) in the zip were not referenced by any CSV row</p><ul>' +
+      unused.slice(0, 20).map(function(n) { return '<li>' + n + '</li>'; }).join('') + '</ul>';
+    wrap.appendChild(box2);
+  }
+}
+
+function renderTypeWarnings(typeWarnings) {
+  var wrap = document.getElementById('warningsWrap');
+  if (typeWarnings && typeWarnings.length) {
+    var box = document.createElement('div');
+    box.className = 'warning-box';
+    box.innerHTML = '<p>' + typeWarnings.length + ' row(s) have a Defect_Type not recognized for their category</p><ul>' +
+      typeWarnings.slice(0, 20).map(function(w) { return '<li>Row ' + w.row + ': ' + w.category + ' / ' + w.type + '</li>'; }).join('') + '</ul>';
+    wrap.appendChild(box);
+  }
+}
+
+document.getElementById('downloadBtn').addEventListener('click', function() {
+  if (!currentToken) return;
+  window.location.href = '/api/download/' + currentToken;
+});
+</script>
+</body>
+</html>

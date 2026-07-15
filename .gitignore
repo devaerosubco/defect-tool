@@ -1,0 +1,13 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*.class
+
+# Virtual Environment
+venv/
+ENV/
+env/
+
+# Editor settings (optional, but recommended to keep local)
+.vscode/
+.idea/
