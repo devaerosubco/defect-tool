@@ -28,6 +28,7 @@ DEFAULT_RULES = {
     "Electrical & Instrumentation": "Electrical",
     "Safety & Fire Protection": "Fire & Safety",
     "Mechanical Equipment": "Mechanical",
+    "Lifting Equipment": "Lifting",
 }
 
 DEFAULT_TYPE_RULES_FILE = Path(__file__).parent / "type_rules.json"
@@ -35,21 +36,32 @@ DEFAULT_TYPE_RULES_FILE = Path(__file__).parent / "type_rules.json"
 DEFAULT_TYPE_RULES = {
     "Structural": {
         "Corrosion/ Rust": "Corrosion",
-        "Connection Issue": "Missing Bolt"
+        "Connection Issue": "Missing Bolt",
+        "Deformation/ Deflection": "Deformation",
+        "Mechanical Damage": "Deformation"
     },
     "Piping & Process": {
         "Corrosion": "Rusting",
-        "Damaged insulation/cladding": "Damaged Insulation"
+        "Damaged insulation/cladding": "Damaged Insulation",
+        "Leaks/ Stains": "Stains",
+        "Connection Issues": "Misaligned Supports"
     },
     "Electrical": {
-        "Rust or damaged enclosures/fixtures": "Corroded Panels"
+        "Rust or damaged enclosures/fixtures": "Corroded Panels",
+        "Faded or missing labels/warnings": "Faded Labels",
+        "Loose or missing panel covers": "Loose Covers"
     },
     "Fire & Safety": {
         "Faded or missing safety signage": "Missing Safety Signage",
-        "Obstructions": "Blocked Escape Routes"
+        "Obstructions": "Blocked Escape Routes",
+        "Broken or missing non-slip surfaces": "Broken Anti-Slip Surfaces"
     },
     "Mechanical": {
-        "Corrosion/ Rust": "Corrosion on Housing"
+        "Corrosion/ Rust": "Corrosion on Housing",
+        "Leaks": "Oil Leaks"
+    },
+    "Lifting": {
+        "Rust/ Corrosion": "Corroded Pad Eyes"
     }
 }
 
