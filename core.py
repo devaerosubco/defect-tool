@@ -49,7 +49,8 @@ DEFAULT_TYPE_RULES = {
     "Electrical": {
         "Rust or damaged enclosures/fixtures": "Corroded Panels",
         "Faded or missing labels/warnings": "Faded Labels",
-        "Loose or missing panel covers": "Loose Covers"
+        "Loose or missing panel covers": "Loose Covers",
+        "Cracked or exposed cable insulation": "Damaged Cable Installation"
     },
     "Fire & Safety": {
         "Faded or missing safety signage": "Missing Safety Signage",
