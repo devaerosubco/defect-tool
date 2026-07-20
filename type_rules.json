@@ -20,7 +20,9 @@
   "Fire & Safety": {
     "Faded or missing safety signage": "Missing Safety Signage",
     "Obstructions": "Blocked Escape Routes",
-    "Broken or missing non-slip surfaces": "Broken Anti-Slip Surfaces"
+    "Broken or missing non-slip surfaces": "Broken Anti-Slip Surfaces",
+    "Damaged fire extinguishers/cabinets": "Damaged Fire Extinguishers",
+    "Falling Object": "Blocked Escape Routes"
   },
   "Mechanical": {
     "Corrosion/ Rust": "Corrosion on Housing",
